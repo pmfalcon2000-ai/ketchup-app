@@ -1,0 +1,48 @@
+import streamlit as st
+from moviepy.editor import ImageClip, AudioFileClip, TextClip, CompositeVideoClip
+import os
+
+# --- CONFIGURACIÓN DE IDIOMAS ---
+texts = {
+    "Español": {"welcome": "Dale sabor a tu música", "auth": "Nombre del Autor", "btn": "Cocinar Video", "loading": "Preparando tu salsa..."},
+    "English": {"welcome": "Spice up your music", "auth": "Author Name", "btn": "Cook Video", "loading": "Mixing the sauce..."},
+    "日本語": {"welcome": "あなたの音楽にスパイスを", "auth": "アーティスト名", "btn": "ビデオを作る", "loading": "調理中..."},
+    "한국어": {"welcome": "음악에 맛을 더하세요", "auth": "아티스트 이름", "btn": "비디오 만들기", "loading": "요리 중..."}
+}
+
+st.set_page_config(page_title="Kétchup App", page_icon="🍅")
+st.title("KÉTCHUP 🍅")
+
+# --- INTERFAZ ---
+lang = st.sidebar.selectbox("Idioma / Language", list(texts.keys()))
+st.write(f"### {texts[lang]['welcome']}")
+
+autor = st.text_input(texts[lang]['auth'], value="Tu Nombre")
+audio_file = st.file_uploader("1. Sube tu MP3", type=["mp3"])
+image_file = st.file_uploader("2. Sube tu Portada", type=["jpg", "png"])
+
+if st.button(texts[lang]['btn']):
+    if audio_file and image_file:
+        with st.spinner(texts[lang]['loading']):
+            # Guardar archivos temporalmente
+            with open("temp_audio.mp3", "wb") as f: f.write(audio_file.getbuffer())
+            with open("temp_img.jpg", "wb") as f: f.write(image_file.getbuffer())
+
+            # --- PROCESAMIENTO DE VIDEO ---
+            audio = AudioFileClip("temp_audio.mp3")
+            # Crear clip de imagen escalado para Reels/TikTok (1080x1920)
+            clip = ImageClip("temp_img.jpg").set_duration(audio.duration).resize(height=1920)
+            
+            # Texto de Autor (Estilo Kétchup)
+            txt_autor = TextClip(f"Artist: {autor}", fontsize=50, color='white', font='Arial-Bold')
+            txt_autor = txt_autor.set_position(('center', 1500)).set_duration(audio.duration)
+
+            # Combinar y Exportar
+            final_video = CompositeVideoClip([clip, txt_autor])
+            final_video.audio = audio
+            final_video.write_videofile("ketchup_video.mp4", fps=24, codec="libx264")
+            
+            st.video("ketchup_video.mp4")
+            st.success("¡Buen provecho! Video listo.")
+    else:
+        st.error("Por favor, sube ambos archivos.")
